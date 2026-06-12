@@ -1214,142 +1214,142 @@ class IPTVScraper:
         return additional_sources
     
     def scrape_json_apis(self, channel_name, num_needed):
-    """Scrape from JSON API endpoints - Supports multiple JSON formats"""
-    found = 0
+        """Scrape from JSON API endpoints - Supports multiple JSON formats"""
+        found = 0
     
-    # IPTV API endpoints (public)
-    api_endpoints = [
-        "https://iptv-org.github.io/api/streams.json",
-        "https://iptv-org.github.io/api/channels.json",
-        "https://raw.githubusercontent.com/johirxofficial/aynaott-auto-update-playlist/refs/heads/main/AynaOTT.json",
-        "https://raw.githubusercontent.com/SHAJON-404/iptv/refs/heads/main/app/data/channels.json",
-        "https://raw.githubusercontent.com/SHAJON-404/iptv/refs/heads/main/app/data/bangla.json",
-        "https://raw.githubusercontent.com/SHAJON-404/iptv/refs/heads/main/app/data/fifa.json",
-        "https://raw.githubusercontent.com/SHAJON-404/iptv/refs/heads/main/app/data/sports.json",
-        "https://raw.githubusercontent.com/sm-monirulislam/RoarZone-Auto-Update-playlist/refs/heads/main/RoarZone_data.json",
-    ]
+        # IPTV API endpoints (public)
+        api_endpoints = [
+            "https://iptv-org.github.io/api/streams.json",
+            "https://iptv-org.github.io/api/channels.json",
+            "https://raw.githubusercontent.com/johirxofficial/aynaott-auto-update-playlist/refs/heads/main/AynaOTT.json",
+            "https://raw.githubusercontent.com/SHAJON-404/iptv/refs/heads/main/app/data/channels.json",
+            "https://raw.githubusercontent.com/SHAJON-404/iptv/refs/heads/main/app/data/bangla.json",
+            "https://raw.githubusercontent.com/SHAJON-404/iptv/refs/heads/main/app/data/fifa.json",
+            "https://raw.githubusercontent.com/SHAJON-404/iptv/refs/heads/main/app/data/sports.json",
+            "https://raw.githubusercontent.com/sm-monirulislam/RoarZone-Auto-Update-playlist/refs/heads/main/RoarZone_data.json",
+        ]
     
-    for api_url in api_endpoints:
-        if found >= num_needed:
-            break
+        for api_url in api_endpoints:
+            if found >= num_needed:
+                break
         
-        try:
-            print(colored(f"[*] Querying API: {api_url.split('/')[-1]}...", "cyan"))
-            response = requests.get(api_url, timeout=15, headers={
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-            })
+            try:
+                print(colored(f"[*] Querying API: {api_url.split('/')[-1]}...", "cyan"))
+                response = requests.get(api_url, timeout=15, headers={
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                })
             
-            if response.status_code != 200:
-                print(colored(f"  ✗ HTTP {response.status_code}", "red"))
-                continue
-            
-            data = response.json()
-            
-            # Extract items from different JSON structures
-            items = []
-            
-            # Format 1: Direct array [{}, {}]
-            if isinstance(data, list):
-                items = data
-            
-            # Format 2: Object with 'response' or 'channels' or 'items' key
-            elif isinstance(data, dict):
-                if 'response' in data and isinstance(data['response'], list):
-                    items = data['response']
-                elif 'channels' in data and isinstance(data['channels'], list):
-                    items = data['channels']
-                elif 'items' in data and isinstance(data['items'], list):
-                    items = data['items']
-                elif 'streams' in data and isinstance(data['streams'], list):
-                    items = data['streams']
-                elif 'data' in data and isinstance(data['data'], list):
-                    items = data['data']
-                else:
-                    # Try to find any list in the dict
-                    for value in data.values():
-                        if isinstance(value, list) and len(value) > 0:
-                            items = value
-                            break
-            
-            print(colored(f"  ✓ Found {len(items)} items", "green"))
-            
-            # Process each item
-            for item in items:
-                if found >= num_needed:
-                    break
-                
-                if not isinstance(item, dict):
+                if response.status_code != 200:
+                    print(colored(f"  ✗ HTTP {response.status_code}", "red"))
                     continue
-                
-                # Extract URL - try multiple possible keys
-                url = None
-                url_keys = ['url', 'stream', 'link', 'source', 'src', 'path', 'file', 'playlist', 'm3u8', 'm3u']
-                for key in url_keys:
-                    if key in item and item[key]:
-                        url = item[key]
+            
+                data = response.json()
+            
+                # Extract items from different JSON structures
+                items = []
+            
+                # Format 1: Direct array [{}, {}]
+                if isinstance(data, list):
+                    items = data
+            
+                # Format 2: Object with 'response' or 'channels' or 'items' key
+                elif isinstance(data, dict):
+                    if 'response' in data and isinstance(data['response'], list):
+                        items = data['response']
+                    elif 'channels' in data and isinstance(data['channels'], list):
+                        items = data['channels']
+                    elif 'items' in data and isinstance(data['items'], list):
+                        items = data['items']
+                    elif 'streams' in data and isinstance(data['streams'], list):
+                        items = data['streams']
+                    elif 'data' in data and isinstance(data['data'], list):
+                        items = data['data']
+                    else:
+                        # Try to find any list in the dict
+                        for value in data.values():
+                            if isinstance(value, list) and len(value) > 0:
+                                items = value
+                                break
+            
+                print(colored(f"  ✓ Found {len(items)} items", "green"))
+            
+                # Process each item
+                for item in items:
+                    if found >= num_needed:
                         break
                 
-                if not url:
-                    continue
-                
-                # Ensure URL is valid
-                if not url.startswith(('http://', 'https://')):
-                    continue
-                
-                # Extract name/title - try multiple possible keys
-                name = None
-                name_keys = ['name', 'title', 'channel', 'label', 'channel_name', 'display_name', 'group_title']
-                for key in name_keys:
-                    if key in item and item[key]:
-                        name = item[key]
-                        break
-                
-                if not name:
-                    name = url.split('/')[-1].replace('.m3u8', '').replace('.m3u', '')
-                
-                # Extract group/category (useful for filtering)
-                group = None
-                group_keys = ['group', 'category', 'group_title', 'genre']
-                for key in group_keys:
-                    if key in item and item[key]:
-                        group = item[key]
-                        break
-                
-                # Filter by channel name if specified
-                if channel_name:
-                    search_text = f"{name} {group or ''}".lower()
-                    if channel_name.lower() not in search_text:
+                    if not isinstance(item, dict):
                         continue
                 
-                # Create display title
-                display_title = name
-                if group:
-                    display_title = f"{name} [{group}]"
+                    # Extract URL - try multiple possible keys
+                    url = None
+                    url_keys = ['url', 'stream', 'link', 'source', 'src', 'path', 'file', 'playlist', 'm3u8', 'm3u']
+                    for key in url_keys:
+                        if key in item and item[key]:
+                            url = item[key]
+                            break
                 
-                print(colored(f"[*] Testing: {display_title[:50]}...", "white"), end=" ")
+                    if not url:
+                        continue
                 
-                # Test the link
-                if self.test_iptv_link(url):
-                    print(colored("✓ WORKING", "green"))
-                    self.scraped_links.append({
-                        'title': display_title,
-                        'url': url,
-                        'group': group,
-                        'source': api_url.split('/')[-1][:30]
-                    })
-                    found += 1
-                    print(colored(f"  ✓ Found working stream: {display_title}", "green"))
-                else:
-                    print(colored("✗ Failed", "red"))
+                    # Ensure URL is valid
+                    if not url.startswith(('http://', 'https://')):
+                        continue
+                
+                    # Extract name/title - try multiple possible keys
+                    name = None
+                    name_keys = ['name', 'title', 'channel', 'label', 'channel_name', 'display_name', 'group_title']
+                    for key in name_keys:
+                        if key in item and item[key]:
+                            name = item[key]
+                            break
+                
+                    if not name:
+                        name = url.split('/')[-1].replace('.m3u8', '').replace('.m3u', '')
+                
+                    # Extract group/category (useful for filtering)
+                    group = None
+                    group_keys = ['group', 'category', 'group_title', 'genre']
+                    for key in group_keys:
+                        if key in item and item[key]:
+                            group = item[key]
+                            break
+                
+                    # Filter by channel name if specified
+                    if channel_name:
+                        search_text = f"{name} {group or ''}".lower()
+                        if channel_name.lower() not in search_text:
+                            continue
+                
+                    # Create display title
+                    display_title = name
+                    if group:
+                        display_title = f"{name} [{group}]"
+                
+                    print(colored(f"[*] Testing: {display_title[:50]}...", "white"), end=" ")
+                
+                    # Test the link
+                    if self.test_iptv_link(url):
+                        print(colored("✓ WORKING", "green"))
+                        self.scraped_links.append({
+                            'title': display_title,
+                            'url': url,
+                            'group': group,
+                            'source': api_url.split('/')[-1][:30]
+                        })
+                        found += 1
+                        print(colored(f"  ✓ Found working stream: {display_title}", "green"))
+                    else:
+                        print(colored("✗ Failed", "red"))
                     
-        except json.JSONDecodeError as e:
-            print(colored(f"  ✗ Invalid JSON: {str(e)[:50]}", "red"))
-            continue
-        except Exception as e:
-            print(colored(f"  ✗ Error: {str(e)[:50]}", "red"))
-            continue
+            except json.JSONDecodeError as e:
+                print(colored(f"  ✗ Invalid JSON: {str(e)[:50]}", "red"))
+                continue
+            except Exception as e:
+                print(colored(f"  ✗ Error: {str(e)[:50]}", "red"))
+                continue
     
-    return found
+        return found
     
     def scrape_streamtest(self, channel_name, num_needed):
         """Scrape from streamtest.in"""
@@ -1519,11 +1519,11 @@ class IPTVScraper:
         print(colored(f"\n[✓] Collected {len(links_to_test)} potential links", "green"))
         
         if not links_to_test:
-            print(colored(f"\n[!] No matching links found. Try different search terms.", "red"))
-            return 0
+            print(colored(f"\n[!] No links from M3U sources. Trying advanced sources...", "yellow"))
         
         # Phase 2: Test links with multi-threading
-        print(colored(f"\n[Phase 2/2] Testing links with 5 concurrent threads...\n", "yellow"))
+        if links_to_test:
+            print(colored(f"\n[Phase 2/2] Testing links with 5 concurrent threads...\n", "yellow"))
         
         def test_link_wrapper(link_data):
             """Wrapper for thread-safe link testing"""
@@ -1550,29 +1550,30 @@ class IPTVScraper:
                 return False
         
         # Use ThreadPoolExecutor for parallel testing (25 workers for maximum speed)
-        try:
-            with ThreadPoolExecutor(max_workers=25) as executor:
-                futures = {executor.submit(test_link_wrapper, link): link for link in links_to_test}
-                
-                for future in as_completed(futures):
-                    # Check for shutdown flag
-                    if self.shutdown_flag.is_set():
-                        # Cancel all remaining futures
-                        for f in futures:
-                            f.cancel()
-                        print(colored("\n[!] Stopping due to user interrupt...", "yellow"))
-                        break
-                        
-                    with self.lock:
-                        if self.total_working >= num_links:
-                            # Cancel remaining futures
+        if links_to_test:
+            try:
+                with ThreadPoolExecutor(max_workers=25) as executor:
+                    futures = {executor.submit(test_link_wrapper, link): link for link in links_to_test}
+                    
+                    for future in as_completed(futures):
+                        # Check for shutdown flag
+                        if self.shutdown_flag.is_set():
+                            # Cancel all remaining futures
                             for f in futures:
                                 f.cancel()
+                            print(colored("\n[!] Stopping due to user interrupt...", "yellow"))
                             break
-        except KeyboardInterrupt:
-            self.shutdown_flag.set()
-            print(colored("\n[!] Interrupted by user. Cleaning up...", "yellow"))
-            raise
+                            
+                        with self.lock:
+                            if self.total_working >= num_links:
+                                # Cancel remaining futures
+                                for f in futures:
+                                    f.cancel()
+                                break
+            except KeyboardInterrupt:
+                self.shutdown_flag.set()
+                print(colored("\n[!] Interrupted by user. Cleaning up...", "yellow"))
+                raise
         
         # If not enough found, try advanced scraping methods
         if self.total_working < num_links and not nsfw_mode:
@@ -1688,6 +1689,16 @@ class IPTVScraper:
                         except Exception as e:
                             pass
                         break
+            
+            # Try JSON API endpoints
+            if self.total_working < num_links and not self.shutdown_flag.is_set():
+                print(colored(f"\n[Advanced Scraping] Querying JSON API endpoints...", "yellow"))
+                try:
+                    json_found = self.scrape_json_apis(channel_name, num_links - self.total_working)
+                    if json_found:
+                        print(colored(f"[✓] JSON APIs contributed {json_found} working stream(s)", "green"))
+                except Exception as e:
+                    pass
         
         # Final results
         print(colored(f"\n{'='*60}", "green" if self.total_working > 0 else "red"))
